@@ -343,7 +343,12 @@ timestamps and durations read a proto zero value as Terraform null — except
 JSON array the practitioner wrote empty (`[]`, `{}`) reads back empty
 (`pkg/tf.KeepEmpty`): null there would be an inconsistent result after
 apply. Bools and numbers
-always carry a value, because proto3 cannot distinguish zero from unset.
+always carry a value, because proto3 cannot distinguish zero from unset —
+except a proto3 `optional` bool or integer (`Field.Presence`, a pointer in
+Go): null in Terraform is nil on the wire and the reverse, so an explicit
+`false` or `0` is sent and reads back as written, and an unset one takes
+whatever the server fills (`Feeding.daily_treats` in the example). Other
+optional scalars (strings, floats, enums) still panic at generation.
 
 **An enum's zero value reads back as written.** Some enums' zero is a real
 choice rather than "unspecified" (a REST transport; `BOWL_STANDARD` in the
@@ -419,7 +424,7 @@ Pending (tracked in the terraform-provider-authwise plan): write-only
 arguments (the ephemeral Terraform ≥1.11 kind — `InputOnly` covers the
 never-echoed case, `Mint` the server-minted secret kept in state, neither
 the caller-supplied secret never stored; no generated resource needs one
-yet), proto3 `optional` presence in the null convention,
+yet), proto3 `optional` presence for strings, floats and enums,
 Wiring/DI index variant, a server-side filter on list data sources, nested
 attributes more than one level deep, and a Get-less resource. Auth ships separately in
 `api-client-go/credentials/bearer`.

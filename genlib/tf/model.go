@@ -447,6 +447,28 @@ func toProtoBool(fd Field, c conv) jen.Code {
 	return out.Op("=").Add(c.m(fd.GoName)).Dot("ValueBool").Call()
 }
 
+// toProtoInt writes an integer; a proto3 optional one (a pointer in Go) is
+// set only when the attribute is known and not null, so null stays unset on
+// the wire and an explicit 0 is sent as 0.
+func toProtoInt(fd Field, c conv) jen.Code {
+	if !fd.Presence {
+		return c.p(fd.GoName).Op("=").Add(toProtoNumeric(fd, c, "ValueInt64", reflect.Int64))
+	}
+	val := c.m(fd.GoName).Dot("ValueInt64").Call()
+	var set *jen.Statement
+	switch fd.GoType.Elem().Kind() {
+	case reflect.Int32:
+		set = jen.Qual(pkgProto, "Int32").Call(jen.Int32().Call(val))
+	case reflect.Uint32:
+		set = jen.Qual(pkgProto, "Uint32").Call(jen.Uint32().Call(val))
+	case reflect.Uint64:
+		set = jen.Qual(pkgProto, "Uint64").Call(jen.Uint64().Call(val))
+	default:
+		set = jen.Qual(pkgProto, "Int64").Call(val)
+	}
+	return jen.If(notNullNotUnknown(c, fd.GoName)).Block(c.p(fd.GoName).Op("=").Add(set))
+}
+
 func toProtoStatement(fd Field, c conv, owner string) jen.Code {
 
 	out := c.p(fd.GoName)
@@ -461,7 +483,7 @@ func toProtoStatement(fd Field, c conv, owner string) jen.Code {
 	case FieldBool:
 		return toProtoBool(fd, c)
 	case FieldInt64:
-		return out.Op("=").Add(toProtoNumeric(fd, c, "ValueInt64", reflect.Int64))
+		return toProtoInt(fd, c)
 	case FieldFloat64:
 		return out.Op("=").Add(toProtoNumeric(fd, c, "ValueFloat64", reflect.Float64))
 	case FieldEnum:
@@ -708,6 +730,17 @@ func fromProtoScalar(fd Field, c conv) (jen.Code, bool) {
 		}
 		return m().Op("=").Qual(pkgTypes, "BoolValue").Call(e()), true
 	case FieldInt64:
+		if fd.Presence {
+			deref := jen.Op("*").Add(e())
+			if fd.GoType.Elem().Kind() != reflect.Int64 {
+				deref = jen.Int64().Call(jen.Op("*").Add(e()))
+			}
+			return jen.If(e().Op("==").Nil()).Block(
+				m().Op("=").Qual(pkgTypes, "Int64Null").Call(),
+			).Else().Block(
+				m().Op("=").Qual(pkgTypes, "Int64Value").Call(deref),
+			), true
+		}
 		return m().Op("=").Qual(pkgTypes, "Int64Value").Call(numericCast(fd, c, reflect.Int64, "int64")), true
 	case FieldFloat64:
 		return m().Op("=").Qual(pkgTypes, "Float64Value").Call(numericCast(fd, c, reflect.Float64, "float64")), true

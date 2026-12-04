@@ -67,6 +67,10 @@ func PetResourceSchema() schema.Schema {
 						Optional:   true,
 						Validators: []validator.String{stringvalidator.OneOf("BOWL_STANDARD", "BOWL_RAISED")},
 					},
+					"daily_treats": schema.Int64Attribute{
+						Computed: true,
+						Optional: true,
+					},
 					"foods": schema.ListAttribute{
 						Computed:    true,
 						ElementType: types.StringType,
@@ -197,23 +201,25 @@ func PetResourceSchema() schema.Schema {
 
 // PetFeedingModel is the Terraform model for Pet's "feeding" nested attribute.
 type PetFeedingModel struct {
-	Schedule types.String `tfsdk:"schedule"`
-	Portions types.Int64  `tfsdk:"portions"`
-	Foods    types.List   `tfsdk:"foods"`
-	Notes    types.Map    `tfsdk:"notes"`
-	Bowl     types.String `tfsdk:"bowl"`
-	Interval types.String `tfsdk:"interval"`
+	Schedule    types.String `tfsdk:"schedule"`
+	Portions    types.Int64  `tfsdk:"portions"`
+	Foods       types.List   `tfsdk:"foods"`
+	Notes       types.Map    `tfsdk:"notes"`
+	Bowl        types.String `tfsdk:"bowl"`
+	Interval    types.String `tfsdk:"interval"`
+	DailyTreats types.Int64  `tfsdk:"daily_treats"`
 }
 
 // PetFeedingAttrTypes returns the attribute types of the "feeding" nested attribute.
 func PetFeedingAttrTypes() map[string]attr.Type {
 	return map[string]attr.Type{
-		"bowl":     types.StringType,
-		"foods":    types.ListType{ElemType: types.StringType},
-		"interval": types.StringType,
-		"notes":    types.MapType{ElemType: types.StringType},
-		"portions": types.Int64Type,
-		"schedule": types.StringType,
+		"bowl":         types.StringType,
+		"daily_treats": types.Int64Type,
+		"foods":        types.ListType{ElemType: types.StringType},
+		"interval":     types.StringType,
+		"notes":        types.MapType{ElemType: types.StringType},
+		"portions":     types.Int64Type,
+		"schedule":     types.StringType,
 	}
 }
 
@@ -353,6 +359,9 @@ func (m *PetModel) ToProto(ctx context.Context) (*v1.Pet, diag.Diagnostics) {
 			} else {
 				v.Interval = d
 			}
+		}
+		if !n.DailyTreats.IsNull() && !n.DailyTreats.IsUnknown() {
+			v.DailyTreats = proto.Int32(int32(n.DailyTreats.ValueInt64()))
 		}
 		out.Feeding = v
 	}
@@ -504,6 +513,11 @@ func (m *PetModel) FromProto(ctx context.Context, e *v1.Pet) diag.Diagnostics {
 		}
 		n.Bowl = tf.EnumValue(n.Bowl, int32(e.Feeding.Bowl), e.Feeding.Bowl.String())
 		n.Interval = tf.DurationValue(n.Interval, e.Feeding.Interval)
+		if e.Feeding.DailyTreats == nil {
+			n.DailyTreats = types.Int64Null()
+		} else {
+			n.DailyTreats = types.Int64Value(int64(*e.Feeding.DailyTreats))
+		}
 		obj, d := types.ObjectValueFrom(ctx, PetFeedingAttrTypes(), n)
 		diags.Append(d...)
 		m.Feeding = obj
@@ -774,7 +788,8 @@ func PetDataSourceSchema() schema1.Schema {
 			"display_name": schema1.StringAttribute{Computed: true},
 			"feeding": schema1.SingleNestedAttribute{
 				Attributes: map[string]schema1.Attribute{
-					"bowl": schema1.StringAttribute{Computed: true},
+					"bowl":         schema1.StringAttribute{Computed: true},
+					"daily_treats": schema1.Int64Attribute{Computed: true},
 					"foods": schema1.ListAttribute{
 						Computed:    true,
 						ElementType: types.StringType,
@@ -943,7 +958,8 @@ func PetListDataSourceSchema() schema1.Schema {
 					"display_name": schema1.StringAttribute{Computed: true},
 					"feeding": schema1.SingleNestedAttribute{
 						Attributes: map[string]schema1.Attribute{
-							"bowl": schema1.StringAttribute{Computed: true},
+							"bowl":         schema1.StringAttribute{Computed: true},
+							"daily_treats": schema1.Int64Attribute{Computed: true},
 							"foods": schema1.ListAttribute{
 								Computed:    true,
 								ElementType: types.StringType,
@@ -1098,6 +1114,11 @@ func petItemFromProto(ctx context.Context, crud *tf.Crud[*v1.Pet, *PetModel], e 
 		}
 		n.Bowl = tf.EnumValue(n.Bowl, int32(e.Feeding.Bowl), e.Feeding.Bowl.String())
 		n.Interval = tf.DurationValue(n.Interval, e.Feeding.Interval)
+		if e.Feeding.DailyTreats == nil {
+			n.DailyTreats = types.Int64Null()
+		} else {
+			n.DailyTreats = types.Int64Value(int64(*e.Feeding.DailyTreats))
+		}
 		obj, d := types.ObjectValueFrom(ctx, PetFeedingAttrTypes(), n)
 		diags.Append(d...)
 		item.Feeding = obj

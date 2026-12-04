@@ -200,6 +200,10 @@ message Feeding {
   Bowl bowl = 5;
   // A duration inside a nested attribute keeps its spelling too.
   google.protobuf.Duration interval = 6;
+  // A proto3 optional integer: null in Terraform is unset on the wire, so
+  // an explicit 0 (no treats) is told apart from unset (the server's
+  // default, read back).
+  optional int32 daily_treats = 7;
 }
 
 enum Bowl {

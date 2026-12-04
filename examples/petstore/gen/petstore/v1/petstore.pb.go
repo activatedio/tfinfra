@@ -943,7 +943,11 @@ type Feeding struct {
 	// shape that must read back as written when it is written explicitly.
 	Bowl Bowl `protobuf:"varint,5,opt,name=bowl,proto3,enum=petstore.v1.Bowl" json:"bowl,omitempty"`
 	// A duration inside a nested attribute keeps its spelling too.
-	Interval      *durationpb.Duration `protobuf:"bytes,6,opt,name=interval,proto3" json:"interval,omitempty"`
+	Interval *durationpb.Duration `protobuf:"bytes,6,opt,name=interval,proto3" json:"interval,omitempty"`
+	// A proto3 optional integer: null in Terraform is unset on the wire, so
+	// an explicit 0 (no treats) is told apart from unset (the server's
+	// default, read back).
+	DailyTreats   *int32 `protobuf:"varint,7,opt,name=daily_treats,json=dailyTreats,proto3,oneof" json:"daily_treats,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1018,6 +1022,13 @@ func (x *Feeding) GetInterval() *durationpb.Duration {
 		return x.Interval
 	}
 	return nil
+}
+
+func (x *Feeding) GetDailyTreats() int32 {
+	if x != nil && x.DailyTreats != nil {
+		return *x.DailyTreats
+	}
+	return 0
 }
 
 // CollarConfig is a concrete config type packed into Pet.config; it gets a
@@ -3484,18 +3495,20 @@ const file_petstore_v1_petstore_proto_rawDesc = "" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12+\n" +
 	"\x06author\x18\x02 \x01(\v2\x13.petstore.v1.AuthorR\x06author\"\x1c\n" +
 	"\x06Author\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\xa6\x02\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\xdf\x02\n" +
 	"\aFeeding\x12\x1a\n" +
 	"\bschedule\x18\x01 \x01(\tR\bschedule\x12\x1a\n" +
 	"\bportions\x18\x02 \x01(\x05R\bportions\x12\x14\n" +
 	"\x05foods\x18\x03 \x03(\tR\x05foods\x125\n" +
 	"\x05notes\x18\x04 \x03(\v2\x1f.petstore.v1.Feeding.NotesEntryR\x05notes\x12%\n" +
 	"\x04bowl\x18\x05 \x01(\x0e2\x11.petstore.v1.BowlR\x04bowl\x125\n" +
-	"\binterval\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\binterval\x1a8\n" +
+	"\binterval\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\binterval\x12&\n" +
+	"\fdaily_treats\x18\a \x01(\x05H\x00R\vdailyTreats\x88\x01\x01\x1a8\n" +
 	"\n" +
 	"NotesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb9\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x0f\n" +
+	"\r_daily_treats\"\xb9\x01\n" +
 	"\fCollarConfig\x12\x14\n" +
 	"\x05color\x18\x01 \x01(\tR\x05color\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x05R\x04size\x12+\n" +
@@ -3913,6 +3926,7 @@ func file_petstore_v1_petstore_proto_init() {
 	if File_petstore_v1_petstore_proto != nil {
 		return
 	}
+	file_petstore_v1_petstore_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

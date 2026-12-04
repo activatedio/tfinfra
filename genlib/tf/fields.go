@@ -120,7 +120,7 @@ type Field struct {
 	Values *Values
 	// Presence marks a proto3 `optional` scalar (a pointer in Go): null in
 	// Terraform is nil on the wire and the reverse, so an unset value is
-	// told apart from the zero value. Bool only, for now.
+	// told apart from the zero value. Bool and integer kinds only, for now.
 	Presence bool
 }
 
@@ -482,8 +482,8 @@ func normalizeField(t reflect.Type, fd protoreflect.FieldDescriptor, jsonSet map
 	f.Kind = fieldKind(t, fd, jsonSet[name], allowNested)
 
 	if fd.HasOptionalKeyword() && fd.Kind() != protoreflect.MessageKind {
-		if f.Kind != FieldBool {
-			panic(fmt.Sprintf("%s.%s: proto3 optional %s fields are not yet supported (bool only)", t.Name(), name, fd.Kind()))
+		if f.Kind != FieldBool && f.Kind != FieldInt64 {
+			panic(fmt.Sprintf("%s.%s: proto3 optional %s fields are not yet supported (bool and integer only)", t.Name(), name, fd.Kind()))
 		}
 		f.Presence = true
 	}
